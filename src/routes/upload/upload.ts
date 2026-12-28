@@ -151,6 +151,10 @@ export default async (fastify: FastifyInstance, opts: any) => {
             const { target } = req.params; // 경로
             const { id } = req.user; // 사용자 id
 
+            // 파일 본문 때문에 스키마 검증을 사용하지 않아 직접 확인
+            if (!types.some(({ name }) => name === target))
+                throw fastify.httpErrors.badRequest('등록되지 않은 파일 분류입니다.');
+
             try {
                 const { key, type, length } = await upload(id, file, target);
 
