@@ -51,7 +51,7 @@ export default async (fastify: FastifyInstance, opts: any) => {
                                 target: {
                                     type: 'string',
                                     description: '파일 업로드 타겟',
-                                    enum: types.map(({ name }) => name),
+                                    ...(types.length && { enum: types.map(({ name }) => name) }), // 빈 enum 은 스키마 오류
                                 },
                             },
                         },
@@ -138,7 +138,7 @@ export default async (fastify: FastifyInstance, opts: any) => {
                         target: {
                             type: 'string',
                             description: '파일 업로드 타겟',
-                            enum: types.map(({ name }) => name),
+                            ...(types.length && { enum: types.map(({ name }) => name) }),
                         },
                     },
                 },
@@ -146,6 +146,8 @@ export default async (fastify: FastifyInstance, opts: any) => {
             validatorCompiler: () => () => true,
         },
         async req => {
+            if (!types.length) throw fastify.httpErrors.serviceUnavailable('업로드 가능한 파일 분류가 없습니다.');
+
             const { name } = req.query; // 파일 이름
             const { file } = req.body;
             const { target } = req.params; // 경로

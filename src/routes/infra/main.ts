@@ -1,6 +1,15 @@
 import { FastifyInstance } from 'fastify';
 
 import { messageEdit, messageHookEdit } from 'components/discord';
+import {
+    finishDelivery,
+    getDelivered,
+    getDeliveryId,
+    isDeliveryPending,
+    lockDelivery,
+    saveDelivered,
+    startDelivery,
+} from 'components/notice/delivery';
 import { sendMessageByChannels } from 'components/notice/send';
 import { getUrlByNoticeId } from 'components/user/notice';
 import { insertLiveEvents, insertVideoEvents, updateLiveEvents } from 'controllers/bat';
@@ -10,6 +19,7 @@ import dayjs from 'dayjs';
 import { APIEmbed } from 'discord-api-types/v10';
 import { ChannelType, NoticeChannel } from 'interfaces/notice';
 import { query, selectPersent } from 'utils/database';
+import { toSafeError } from 'utils/safeError';
 import { appendTextWing, createActionRow, createSuccessButton, createUrlButton } from 'utils/discord/component';
 
 /**
@@ -253,8 +263,12 @@ GROUP BY vno.notice_id, vno.hash_id, vno.notice_type
         },
         async req => {
             const { noticeId, liveId } = req.params;
+            let lock: Awaited<ReturnType<typeof lockDelivery>> = null;
             try {
-                const result = await query(
+                lock = await lockDelivery(noticeId);
+                if (!lock) return { success: false, message: '알림을 전송하는 중입니다.' };
+
+                const lives = await query<{ id: string; end_at: string | null }>(
                     `
 SELECT
 	nl.notice_id
@@ -264,70 +278,93 @@ SELECT
 FROM notice_live nl 
 WHERE 1=1
 AND nl.notice_id = ?
-AND nl.end_at IS NULL
-ORDER BY nl.live_at DESC
-LIMIT 3
+AND (nl.end_at IS NULL OR nl.id = ?)
                     `,
-                    noticeId
+                    noticeId,
+                    liveId
                 );
 
-                if (result.length > 0 && result.find((item: any) => item.id == liveId)) {
-                    return { success: true, message: '이미 라이브 알림이 전송되었습니다.' };
+                const live = lives.find(({ id }) => `${id}` === liveId);
+                console.log('LIVE CHECK ::', noticeId, liveId, lives.length);
+
+                if (live) {
+                    // 종료된 방송이거나, 모든 채널에 전송이 끝난 방송
+                    if (live.end_at || !(await isDeliveryPending(noticeId, liveId)))
+                        return { success: true, message: '이미 라이브 알림이 전송되었습니다.' };
+                } else if (lives.length) {
+                    // 이전 알림이 있는 경우 (현재 활성화된 알림)
+                    await insertLiveEvents(noticeId, liveId, req.body);
+                    return { success: true, message: '라이브 정보가 업데이트 되었습니다' };
+                } else {
+                    // 저장 이후 중단되어도 재시도할 수 있도록 전송 상태를 먼저 기록
+                    await startDelivery(noticeId, liveId);
+                    await insertLiveEvents(noticeId, liveId, req.body);
                 }
 
-                await insertLiveEvents(noticeId, liveId, req.body);
+                const delivered = await getDelivered(noticeId, liveId);
 
                 // 정상 상태
                 const channels = (await getChannels(noticeId)).filter(ch => {
                     console.log('LIVE CHANNEL ::', ch.notice_id, ch.channel_id, ch.video_yn);
-                    return !ch.video_yn;
+                    return !ch.video_yn && !delivered.has(getDeliveryId(ch.channel));
                 });
 
-                console.log('LIVE CHECK ::', noticeId, liveId, result);
-                if (!result || !result.length) {
-                    // 이전 알림이 있는지 확인 (현재 활성화된 알림)
-                    console.log('LIVE START ::', noticeId, liveId);
+                console.log('LIVE START ::', noticeId, liveId, channels.length);
 
-                    await sendMessageByChannels(
-                        channels.map(channel => ({
-                            ...channel.channel,
-                            message: {
-                                content: channel.channel.content
-                                    ? channel.channel.content.replace(
-                                          '{user}',
-                                          req.body.profile?.username || '방송알리미'
-                                      )
-                                    : undefined,
-                                embeds: req.body.embed ? [req.body.embed] : undefined,
-                                components: [
-                                    createActionRow(
-                                        createSuccessButton(`notice attendance ${noticeId}`, {
-                                            label: appendTextWing('📌출석체크\u3164', 8), // 크기보정
-                                        }),
-                                        createSuccessButton(`notice logs ${noticeId}`, {
-                                            label: '📊방송이력\u3164', // 크기보정
-                                        }),
-                                        req.body.button
-                                            ? createUrlButton(req.body.button.url, {
-                                                  emoji: { id: req.body.button.emoji },
-                                              })
-                                            : undefined
-                                    ),
-                                ],
-                                username: req.body.profile?.username || '방송알리미',
-                                avatar_url:
-                                    req.body.profile?.avatar_url ||
-                                    'https://cdn.orefinger.click/post/466950273928134666/d2d0cc31-a00e-414a-aee9-60b2227ce42c.png',
-                            },
-                        }))
-                    );
-                    return { success: true, message: '알림이 전송되었습니다.' };
-                } else {
-                    return { success: true, message: '라이브 정보가 업데이트 되었습니다' };
-                }
+                let failCnt = 0;
+                await sendMessageByChannels(
+                    channels.map(channel => ({
+                        ...channel.channel,
+                        message: {
+                            content: channel.channel.content
+                                ? channel.channel.content.replace(
+                                      '{user}',
+                                      req.body.profile?.username || '방송알리미'
+                                  )
+                                : undefined,
+                            embeds: req.body.embed ? [req.body.embed] : undefined,
+                            components: [
+                                createActionRow(
+                                    createSuccessButton(`notice attendance ${noticeId}`, {
+                                        label: appendTextWing('📌출석체크\u3164', 8), // 크기보정
+                                    }),
+                                    createSuccessButton(`notice logs ${noticeId}`, {
+                                        label: '📊방송이력\u3164', // 크기보정
+                                    }),
+                                    req.body.button
+                                        ? createUrlButton(req.body.button.url, {
+                                              emoji: { id: req.body.button.emoji },
+                                          })
+                                        : undefined
+                                ),
+                            ],
+                            username: req.body.profile?.username || '방송알리미',
+                            avatar_url:
+                                req.body.profile?.avatar_url ||
+                                'https://cdn.orefinger.click/post/466950273928134666/d2d0cc31-a00e-414a-aee9-60b2227ce42c.png',
+                        },
+                    })),
+                    false,
+                    async (channel, result) => {
+                        if (result === 'failed') failCnt++;
+                        else
+                            await saveDelivered(noticeId, liveId, channel).catch(e => {
+                                failCnt++; // 전송 상태를 알 수 없으므로 완료 처리하지 않음
+                                console.error('DELIVERY SAVE ::', noticeId, toSafeError(e));
+                            });
+                        await lock?.extend().catch(e => console.error('LOCK EXTEND ::', noticeId, toSafeError(e)));
+                    }
+                );
+
+                if (failCnt) return { success: false, message: `${failCnt}개 채널에 알림 전송을 실패했습니다.` };
+
+                await finishDelivery(noticeId, liveId);
+                return { success: true, message: '알림이 전송되었습니다.' };
             } catch (error) {
-                console.error(error);
+                console.error(toSafeError(error));
                 return { success: false, message: '알림 전송에 실패했습니다.' };
+            } finally {
+                await lock?.release().catch(e => console.error('LOCK RELEASE ::', noticeId, toSafeError(e)));
             }
         }
     );
@@ -388,24 +425,24 @@ LIMIT 3
                                     messageEdit(msg.channel_id, msg.message_id, {
                                         ...msg.message,
                                         components: [],
-                                    }).catch(e => console.error(e));
+                                    }).catch(e => console.error(toSafeError(e)));
                                     break;
                                 case ChannelType.WEBHOOK:
                                     messageHookEdit(`${channel.channel.url}`, msg.message_id, {
                                         ...msg.message,
                                         components: [],
-                                    }).catch(e => console.error(e));
+                                    }).catch(e => console.error(toSafeError(e)));
                                     break;
                             }
                         }
                     } catch (e) {
-                        console.error('메세지 수정 에러 ::', e);
+                        console.error('메세지 수정 에러 ::', toSafeError(e));
                     }
                 }
 
                 return { success: true, message: '알림 상태가 변경되었습니다.' };
             } catch (error) {
-                console.error(error);
+                console.error(toSafeError(error));
                 return { success: false, message: '알림 전송에 실패했습니다.' };
             }
         }
@@ -438,7 +475,7 @@ LIMIT 3
             await disableNotice(req.params.noticeId)
                 .then(() => ({ success: true, message: '알림이 비활성화 되었습니다.' }))
                 .catch(error => {
-                    console.error(error);
+                    console.error(toSafeError(error));
                     return { success: false, message: '알림 비활성화에 실패했습니다.' };
                 })
     );
@@ -523,7 +560,7 @@ LIMIT 3
                         },
                     });
                 } catch (error) {
-                    console.error(error);
+                    console.error(toSafeError(error));
                     return { success: false, message: '알림 전송에 실패했습니다.' };
                 }
             }
@@ -548,7 +585,7 @@ LIMIT 3
                     );
                     successCnt++;
                 } catch (error) {
-                    console.error(error);
+                    console.error(toSafeError(error));
                 }
             }
 

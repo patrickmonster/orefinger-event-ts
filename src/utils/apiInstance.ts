@@ -1,6 +1,7 @@
 import axios, { AxiosRequestConfig } from 'axios';
 import { CustomInstance } from 'interfaces/API/Axios';
 import { error as errorLog } from './logger';
+import { maskUrl, toSafeError } from './safeError';
 import sleep from './sleep';
 
 export const USER_AGENT =
@@ -30,12 +31,17 @@ export const createApiInstance = (config: AxiosRequestConfig, options?: ApiInsta
         },
         async error => {
             if (options?.retry429 && error.config && error.response && error.response.status === 429) {
-                console.log('Too Many Requests! Retrying...', error.config.url);
+                console.log('Too Many Requests! Retrying...', maskUrl(error.config.url));
                 const { retry_after } = error.response.data;
                 await sleep(Math.ceil(retry_after / 1000) + 1);
                 return instance(error.config);
             }
-            if (options?.logError !== false) errorLog('AXIOS', error);
+            if (options?.logError !== false)
+                errorLog('AXIOS', {
+                    ...toSafeError(error),
+                    method: error.config?.method,
+                    url: maskUrl(error.config?.url),
+                });
             throw error;
         }
     );

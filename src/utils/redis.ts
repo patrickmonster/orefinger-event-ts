@@ -99,6 +99,10 @@ export const REDIS_KEY = {
         LAST_MESSAGE: (id: string) => `discord:last:message:${id}`,
         ANSWER_MESSAGE: (channlId: string, messageId: string) => `discord:answer:message:${channlId}:${messageId}`,
     },
+    NOTICE: {
+        DELIVERY: (noticeId: string | number, liveId: string | number) => `notice:delivery:${noticeId}:${liveId}`,
+        DELIVERY_LOCK: (noticeId: string | number) => `notice:delivery:lock:${noticeId}`,
+    },
     SQL: {
         SELECT: (queryKey: string | number) => `sql:select:${queryKey}`,
     },
