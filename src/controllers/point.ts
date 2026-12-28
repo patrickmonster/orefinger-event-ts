@@ -58,8 +58,19 @@ export const addOrder = async (
         return false;
     });
 
+/**
+ * 주문 환불
+ * @returns 환불할 주문이 없는 경우 (없는 주문, 이미 환불된 주문) false
+ */
 export const cancelOrder = async (order_id: string, guild_id: string = '00000000000000000000') =>
     getConnection(async query => {
+        // 동시에 요청해도 한번만 환불되도록 주문 상태를 먼저 변경
+        const { affectedRows } = await query<SqlInsertUpdate>(
+            `UPDATE auth_point_shop_order SET use_yn = 'N' WHERE order_id = ? AND use_yn = 'Y'`,
+            order_id
+        );
+        if (affectedRows !== 1) return false;
+
         const [order] = await query<{
             order_id: string;
             item_idx: number;
@@ -67,8 +78,6 @@ export const cancelOrder = async (order_id: string, guild_id: string = '00000000
             point: number;
             name: string;
         }>(`SELECT * FROM auth_point_shop_order WHERE order_id = ?`, order_id);
-
-        if (!order) return false;
 
         await query<{
             point: number;
@@ -79,10 +88,8 @@ export const cancelOrder = async (order_id: string, guild_id: string = '00000000
             guild_id,
         ]);
 
-        await query<SqlInsertUpdate>(`UPDATE auth_point_shop_order SET use_yn = 'N' WHERE order_id = ?`, order_id);
-
         return true;
-    });
+    }, true);
 
 export const selectPointGuild = async (guild_id: string = '00000000000000000000') =>
     query<{

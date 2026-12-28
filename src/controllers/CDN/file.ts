@@ -11,7 +11,7 @@ export const selectFile = async (paging: Paging, auth_id: string, target?: numbe
     selectPaging<{
         idx: string;
         name: string;
-        owenr: string;
+        auth_id: string;
         src: string;
         create_at: string;
         content_type: string;
@@ -48,4 +48,4 @@ export type InsertFileType = {
 export const insertFile = async (file: InsertFileType) => query<SqlInsertUpdate>(`INSERT INTO file_cdn SET ?`, file);
 
 export const deleteFile = async (idx: string, auth_id: string) =>
-    query<SqlInsertUpdate>(`UPDATE file_cdn SET USE_YN='N' WHERE idx=? AND owenr=?`, idx, auth_id);
+    query<SqlInsertUpdate>(`UPDATE file_cdn SET use_yn='N' WHERE idx=? AND auth_id=? AND use_yn='Y'`, idx, auth_id);

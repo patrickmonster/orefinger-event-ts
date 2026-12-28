@@ -115,7 +115,7 @@ ORDER BY pb.order_by asc
     );
 
     fastify.get<{
-        Querystring: Paging & {};
+        Querystring: Paging & { bord_id?: number };
     }>(
         '/V1',
         {
@@ -164,6 +164,7 @@ SELECT
 	, p.update_at
 FROM post p
 WHERE 1=1
+${calTo('AND p.bord_id = ?', req.query.bord_id)}
 ORDER BY p.id DESC
                 `,
                 req.query

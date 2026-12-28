@@ -11,9 +11,9 @@ export default async (fastify: FastifyInstance, opts: any) => {
     }>(
         '/webhook/:channel',
         {
-            onRequest: [fastify.masterkey],
+            onRequest: [fastify.masterkey, fastify.authenticate],
             schema: {
-                security: [{ Bearer: [] }],
+                security: [{ Master: [], Bearer: [] }],
                 description: '훅을 생성합니다.',
                 summary: '훅 생성',
                 tags: ['Notice'],
