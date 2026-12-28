@@ -26,9 +26,9 @@ echo -e $db_pem  >> dist/db.pem
 # .env 파일 생성
 echo BUCKET=$(aws ssm get-parameters --region ap-northeast-2 --names $path"BUCKET" --query Parameters[0].Value | sed 's/"//g')  >> $filename
 
-echo DB_USER=$(aws ssm get-parameters --region ap-northeast-2 --names $path"DB_USER" --query Parameters[0].Value | sed 's/"//g')  >> $filename
-echo DB_HOST=$(aws ssm get-parameters --region ap-northeast-2 --names $path"DB_HOST" --query Parameters[0].Value | sed 's/"//g')  >> $filename
-echo DB_PASSWD=$(aws ssm get-parameters --region ap-northeast-2 --names $path"DB_PASSWD" --query Parameters[0].Value | sed 's/"//g')  >> $filename
+echo MYSQLUSER=$(aws ssm get-parameters --region ap-northeast-2 --names $path"DB_USER" --query Parameters[0].Value | sed 's/"//g')  >> $filename
+echo MYSQLHOST=$(aws ssm get-parameters --region ap-northeast-2 --names $path"DB_HOST" --query Parameters[0].Value | sed 's/"//g')  >> $filename
+echo MYSQLPASSWORD=$(aws ssm get-parameters --region ap-northeast-2 --names $path"DB_PASSWD" --query Parameters[0].Value | sed 's/"//g')  >> $filename
 echo DB_DATABASE=$(aws ssm get-parameters --region ap-northeast-2 --names $path"DB_DATABASE" --query Parameters[0].Value | sed 's/"//g')  >> $filename
 
 echo REDIS_URL=$(aws ssm get-parameters --region ap-northeast-2 --names $path"REDIS_URL" --query Parameters[0].Value | sed 's/"//g')  >> $filename
