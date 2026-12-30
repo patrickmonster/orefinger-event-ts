@@ -10,8 +10,9 @@ import { env } from 'process';
 import { ajvFilePlugin } from '@fastify/multipart';
 import Multipart from '@fastify/sensible';
 
-const envDir = join(env.PWD || __dirname, `/.env`);
-if (existsSync(envDir)) {
+// 실행 위치의 .env 를 우선하고, 없으면 배포 스크립트가 만든 dist/.env 를 사용합니다.
+const envDir = [join(env.PWD || __dirname, `/.env`), join(__dirname, `/.env`)].find(path => existsSync(path));
+if (envDir) {
     config({ path: envDir });
 } else {
     // 로컬버전 - 운영 환경에서는 빌드시 자동으로 .env 파일을 생성함.
