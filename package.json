@@ -40,6 +40,7 @@
         "@types/node": "^20.3.2",
         "@types/uuid": "^9.0.4",
         "cross-env": "^7.0.3",
+        "nodemon": "^3.1.0",
         "ts-node": "^10.9.1",
         "tsc-alias": "^1.8.15",
         "tsconfig-paths": "^4.2.0",
@@ -69,6 +70,6 @@
         "bot": "cross-env NODE_ENV=local nodemon --watch src/interactions --exec ts-node -r tsconfig-paths/register src/app.ts",
         "dev": "cross-env NODE_ENV=dev nodemon --watch src/routes --exec ts-node -r tsconfig-paths/register src/app.ts",
         "local": "cross-env NODE_ENV=local nodemon --watch src/routes --exec ts-node -r tsconfig-paths/register src/app.ts",
-        "test": "cross-env NODE_ENV=local nodemon --watch src/test.ts --exec ts-node -r tsconfig-paths/register src/test.ts"
+        "test": "cross-env NODE_ENV=test ts-node -r tsconfig-paths/register src/test.ts"
     }
 }

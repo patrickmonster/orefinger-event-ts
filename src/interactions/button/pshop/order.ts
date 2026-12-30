@@ -17,8 +17,13 @@ export const exec = async (interaction: MessageInteraction, orderId: string, typ
         }
         case 'fail': {
             try {
-                await cancelOrder(orderId, guild_id);
-                interaction.edit({ content: '포인트가 환불 되었습니다.', components: [] });
+                const isRefund = await cancelOrder(orderId, guild_id);
+                interaction.edit({
+                    content: isRefund
+                        ? '포인트가 환불 되었습니다.'
+                        : '환불할 수 있는 주문이 없습니다. (이미 환불되었거나 존재하지 않는 주문)',
+                    components: [],
+                });
             } catch (e) {
                 interaction.edit({ content: '환불 과정에서 문제가 발생하였습니다...!', components: [] });
             }

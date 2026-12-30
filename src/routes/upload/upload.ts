@@ -91,15 +91,15 @@ export default async (fastify: FastifyInstance, opts: any) => {
             const { key } = req.params;
             const { id } = req.user;
 
-            try {
-                await deleteFile(id, key);
+            const result = await deleteFile(key, id).catch(() => null);
 
-                return {
-                    status: 200,
-                    message: '파일 삭제 성공',
-                };
-            } catch (e) {}
-            return fastify.httpErrors.internalServerError('파일 삭제 실패');
+            if (!result) return fastify.httpErrors.internalServerError('파일 삭제 실패');
+            if (!result.affectedRows) return fastify.httpErrors.notFound('삭제할 파일을 찾을 수 없습니다.');
+
+            return {
+                status: 200,
+                message: '파일 삭제 성공',
+            };
         }
     );
 
@@ -174,10 +174,7 @@ export default async (fastify: FastifyInstance, opts: any) => {
                     },
                 };
             } catch (e) {
-                return {
-                    status: 500,
-                    message: '파일 업로드 실패',
-                };
+                return fastify.httpErrors.internalServerError('파일 업로드 실패');
             }
         }
     );

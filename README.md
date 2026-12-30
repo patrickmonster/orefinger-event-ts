@@ -122,22 +122,23 @@ PORT=3000
 FASTIFY_ADDRESS=::
 
 # 데이터베이스 설정
-DB_HOST=localhost
-DB_USER=your_username
-DB_PASSWORD=your_password
-DB_NAME=your_database
+# 데이터베이스 이름은 discord 로 고정되어 있습니다
+MYSQLHOST=localhost
+MYSQLPORT=3306
+MYSQLUSER=your_username
+MYSQLPASSWORD=your_password
 
 # Redis 설정
-REDIS_HOST=localhost
-REDIS_PORT=6379
+REDIS_URL=redis://localhost:6379
 
 # Discord 설정
 DISCORD_TOKEN=your_discord_token
 DISCORD_CLIENT_ID=your_client_id
 
-# AWS 설정 (프로덕션)
-AWS_ACCESS_KEY_ID=your_access_key
-AWS_SECRET_ACCESS_KEY=your_secret_key
+# S3 설정 (파일 업로드)
+S3_ACCESS=your_access_key
+S3_SECRET=your_secret_key
+BUCKET=your_bucket
 ```
 
 ### 설치 및 실행
@@ -161,6 +162,11 @@ npm run dev
 yarn bot
 # 또는
 npm run bot
+
+# 테스트 실행 (외부 서비스에 연결하지 않음)
+yarn test
+# 또는
+npm test
 
 # 프로덕션 빌드
 yarn build
