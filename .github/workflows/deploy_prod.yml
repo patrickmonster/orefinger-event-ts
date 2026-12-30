@@ -35,9 +35,7 @@ jobs:
 
       - name: ✨ 패키지 설치
         working-directory: ./
-        run: |
-          yarn
-          yarn add -D tsc-alias tsc
+        run: yarn install --frozen-lockfile
         
       - name: ✨ 빌드 과정을 시작
         working-directory: ./
