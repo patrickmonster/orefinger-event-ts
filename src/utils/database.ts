@@ -61,11 +61,15 @@ export enum SQLType {
 // SQL 타입 - insert / update / delete 인 경우  queryFunctionType 의 리턴 타입이 sqlInsertUpdate
 export type SqlInsertUpdate = SQLType.insert | SQLType.update | SQLType.delete;
 
+// 사용자가 입력한 텍스트 컬럼 - 값이 'Y' / 'N' 이어도 원문을 유지합니다 (name, kr_name, username ...)
+const textKey = /(name|name_alias|login|title|content|message|label|description|text|detail)$/;
+
 export const resultParser = (rows: any[] | any) =>
     JSON.parse(
         JSON.stringify(rows, (k, v) => {
             if (typeof v != 'string') return v;
             if (k.endsWith('_yn')) return v == 'Y' ? true : false;
+            if (textKey.test(k)) return v;
             if (v == 'Y') return true;
             if (v == 'N') return false;
             return v;
@@ -214,7 +218,7 @@ export const selectPersent = async <E>(query: string, present: Present, ...param
 
         return {
             total: cnt,
-            totalPage: Math.ceil(cnt / limit) - 1,
+            totalPage: limit === 0 ? -1 : Math.ceil(cnt / limit) - 1,
             limit,
             index,
             list: rows,

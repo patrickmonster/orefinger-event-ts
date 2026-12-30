@@ -47,7 +47,7 @@ export const getTimeStringSeconds = (seconds: number) => {
 };
 
 export const appendUrlHttp = (url: string) => {
-    if (url.startsWith('https')) return url;
+    if (/^https?:\/\//i.test(url)) return url;
     if (url.startsWith('//')) return `https:${url}`;
     if (url.startsWith('www.')) return `https://${url}`;
     return `https://${url}`;

@@ -155,8 +155,8 @@ AND nt.scan_yn = 'Y'
                 querystring: {
                     type: 'object',
                     properties: {
-                        index: { type: 'number', description: '서버 순번', default: 0 },
-                        length: { type: 'number', description: '총 서버 개수', default: 1 },
+                        index: { type: 'integer', description: '서버 순번', default: 0, minimum: 0 },
+                        length: { type: 'integer', description: '총 서버 개수', default: 1, minimum: 1 },
                     },
                 },
                 params: {
