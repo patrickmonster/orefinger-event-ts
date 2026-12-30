@@ -229,7 +229,7 @@ export const selectPersent = async <E>(query: string, present: Present, ...param
 
         return {
             total: cnt,
-            totalPage: Math.ceil(cnt / limit) - 1,
+            totalPage: limit === 0 ? -1 : Math.ceil(cnt / limit) - 1,
             limit,
             index,
             list: rows,
