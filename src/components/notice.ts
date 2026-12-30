@@ -30,6 +30,7 @@ import { getAttendanceAtLive } from 'controllers/notification';
 import { IReply, RESTPostAPIChannelMessage } from 'plugins/discord';
 import { sixWeek, sixWeekBig } from 'utils/createCalender';
 import discord, { openApi } from 'utils/discordApiInstance';
+import { toSafeError } from 'utils/safeError';
 import menuComponentBuild from 'utils/menuComponentBuild';
 import { ParseInt, convertMessage } from 'utils/object';
 import { catchRedis } from 'utils/redis';
@@ -39,7 +40,7 @@ import { addPointUser, appendPointCount } from './user/point';
 const limit = false;
 
 const ERROR = (...e: any) => {
-    console.error(__filename, ' Error: ', ...e);
+    console.error(__filename, ' Error: ', ...e.map((v: any) => (v instanceof Error ? toSafeError(v) : v)));
 };
 const getNoticeHashId = (guildId: string, noticeType: string | number) => `${guildId || 0}_${noticeType}`;
 

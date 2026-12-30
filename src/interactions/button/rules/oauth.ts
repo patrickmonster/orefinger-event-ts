@@ -25,7 +25,6 @@ export const exec = async (interaction: MessageInteraction, typeId: string) => {
                     components: user,
                 });
             } else {
-                console.log('user ::', user);
                 giveRoleAndNick(interaction, {
                     guild_id: guild_id,
                     auth_id: user.auth_id,

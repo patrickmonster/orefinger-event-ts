@@ -24,12 +24,18 @@ if (existsSync(envDir)) {
 // 환경변수
 import { ParseInt } from 'utils/object';
 import 'utils/procesTuning';
+import { stripCredentials } from 'utils/safeError';
 import { addServerRequest } from 'utils/serverState';
 
 const server = fastify({
     // logger: env.NODE_ENV != 'prod'
     logger: { transport: { target: '@fastify/one-line-logger' } },
     ajv: { plugins: [ajvFilePlugin] },
+});
+
+// 외부 요청 에러에 포함된 자격증명이 로그에 남지 않도록 제거 (응답은 기본 에러 처리를 따름)
+server.addHook('onError', async (req, reply, error) => {
+    stripCredentials(error);
 });
 
 // 플러그인

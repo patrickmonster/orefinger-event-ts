@@ -43,8 +43,6 @@ export const GetToken = async (id: string, sc: string, scope: string[]) => {
         if (token) return { token, id, scope };
     } catch (err) {}
 
-    console.log('TOKEN] ', id, sc);
-
     const { data } = await axios.post(
         `https://id.twitch.tv/oauth2/token?client_id=${id}&client_secret=${sc}&grant_type=client_credentials&${scope.join(
             '%20'
@@ -63,8 +61,6 @@ export const GetClientToken = async () =>
 
 export const GetClientTokenHeader = async () => {
     const { token, id } = await GetClientToken();
-
-    console.log('LOADING CLIENT TOKEN', token, id);
 
     return { Authorization: `Bearer ${token}`, 'Client-Id': id };
 };

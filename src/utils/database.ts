@@ -3,6 +3,7 @@
 import { Paging, Present } from 'interfaces/swagger';
 import mysql, { Pool, PoolConnection, RowDataPacket } from 'mysql2/promise';
 import { env } from 'process';
+import { stripCredentials, toSafeError } from './safeError';
 
 export const format = mysql.format;
 
@@ -32,20 +33,9 @@ export interface BaseTableCols {
 
 const newLine = /\n/g;
 
-const sqlLogger = (query: string, params: any[], rows: any[] | any) => {
-    // if (env.sql_log != 'true') return rows;
-    console.log('=======================================================');
-    if (env.MASTER_KEY)
-        console.log(
-            'SQL] ',
-            mysql.format(query, params).replace(newLine, ' '),
-            ':: \n',
-            JSON.stringify(Array.isArray(rows) ? rows.slice(0, 10) : rows)
-        );
-    else console.log('SQL] ', mysql.format(query, params), ':: \n', Array.isArray(rows) ? rows.slice(0, 10) : rows);
-    console.log('=======================================================');
-    return rows;
-};
+// 바인딩 값과 조회 결과에는 토큰/시크릿이 포함될 수 있어 쿼리와 건수만 기록합니다
+const sqlLogger = (query: string, count: number) =>
+    console.log('SQL] ', query.replace(newLine, ' '), `:: ${count}건`);
 
 // 커넥션 쿼리 함수
 // select / insert / update / delete
@@ -101,7 +91,7 @@ const getConnection = async <T>(
         return await connectionPool(async (query: string, ...params: any[]) => {
             try {
                 const [rows] = await connect!.query(query, params);
-                sqlLogger(query, params, rows);
+                sqlLogger(query, Array.isArray(rows) ? rows.length : rows.affectedRows);
                 return Array.isArray(rows)
                     ? resultParser(rows)
                     : {
@@ -110,8 +100,7 @@ const getConnection = async <T>(
                           insertId: rows.insertId,
                       };
             } catch (e) {
-                if (env.DB_HOST == 'localhost') console.error('SQL]', format(query, params));
-                throw e;
+                throw stripCredentials(e);
             }
         }).then(async (result: T) => {
             if (isTransaction && connect) await connect.commit(); // 커밋
@@ -159,7 +148,7 @@ export const selectPaging = async <E>(
             page <= 0 ? 0 : page * size,
             size,
         ]);
-        sqlLogger(query, params, [`${page} /${size}`, ...rows]);
+        sqlLogger(query, rows.length);
         const cnt = await connect
             .query<({ total: number } & RowDataPacket)[]>(`SELECT COUNT(1) AS total FROM (\n${query}\n) A`, params)
             .then(([[rows]]) => rows.total);
@@ -172,8 +161,8 @@ export const selectPaging = async <E>(
             list: rows,
         };
     } catch (e) {
-        console.error('SQL]', e);
-        throw e;
+        console.error('SQL]', toSafeError(e));
+        throw stripCredentials(e);
     } finally {
         if (connect) connect.release();
     }
@@ -221,7 +210,7 @@ export const selectPersent = async <E>(query: string, present: Present, ...param
             limit,
         ]);
 
-        sqlLogger(query, params, [`${cnt} - ${index} /${limit}`, ...rows]);
+        sqlLogger(query, rows.length);
 
         return {
             total: cnt,
@@ -231,8 +220,8 @@ export const selectPersent = async <E>(query: string, present: Present, ...param
             list: rows,
         };
     } catch (e) {
-        console.error('SQL]', e);
-        throw e;
+        console.error('SQL]', toSafeError(e));
+        throw stripCredentials(e);
     } finally {
         if (connect) connect.release();
     }

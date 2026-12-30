@@ -27,10 +27,10 @@ import qs from 'querystring';
 import { getAfreecaPostComment } from 'utils/afreecaApiInstance';
 import { ENCRYPT_KEY, sha256 } from 'utils/cryptoPw';
 import { appendUrlHttp, ParseInt } from 'utils/object';
+import { toSafeError } from 'utils/safeError';
 
 export default async (fastify: FastifyInstance, opts: any) => {
     const types = await selectAuthType();
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
     const getToken = async (target: string, data: string) =>
         axios
@@ -251,7 +251,7 @@ export default async (fastify: FastifyInstance, opts: any) => {
 
                 return { code: 0, message: 'success' };
             } catch (e) {
-                console.log(e);
+                console.log(toSafeError(e));
 
                 return { code: 6, message: '알수 없는 오류' };
             }
@@ -419,7 +419,7 @@ export default async (fastify: FastifyInstance, opts: any) => {
                             }
                         } catch (e) {
                             // 권한없음
-                            console.error(e);
+                            console.error(toSafeError(e));
                         }
 
                         // discord.
@@ -427,7 +427,7 @@ export default async (fastify: FastifyInstance, opts: any) => {
                         return { user, jwt };
                     })
                     .catch(e => {
-                        console.error(e);
+                        console.error(toSafeError(e));
                         throw { message: e.message };
                     });
         }
@@ -608,7 +608,7 @@ export default async (fastify: FastifyInstance, opts: any) => {
                         target: {
                             type: 'string',
                             description: '인증 대상',
-                            enum: types.map(({ tag }) => tag),
+                            ...(types.length && { enum: types.map(({ tag }) => tag) }), // 빈 enum 은 스키마 오류
                         },
                     },
                 },
@@ -627,13 +627,13 @@ export default async (fastify: FastifyInstance, opts: any) => {
                 },
             },
         },
-        async req => {
+        async (req, reply) => {
             const { target } = req.params;
             const { id } = req.user;
             const { code, redirect_uri } = req.body;
             const types = (await authTypes(true)).find(({ tag }) => tag === target);
             if (types === undefined) {
-                return { message: '잘못된 인증 대상입니다.' };
+                return reply.code(400).send({ message: '잘못된 인증 대상입니다.' });
             }
 
             const client_id = `${types.client_id}`;
@@ -748,7 +748,6 @@ export default async (fastify: FastifyInstance, opts: any) => {
                     break;
                 case 'naver':
                     token = getToken(`https://nid.naver.com/oauth2.0/token`, params).then(async token => {
-                        console.log(params, token);
                         const { resultcode, response: user } = await naverAPI.get<{
                             resultcode: string;
                             message: string;
