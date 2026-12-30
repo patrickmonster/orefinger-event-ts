@@ -10,7 +10,7 @@
 ## 🏗️ 인프라 구조
 
 ### 서비스 운용
-- **AWS ECS** - 컨테이너 오케스트레이션
+- **AWS ECS** - 컨테이너 오케스트레이션 및 운영
 - **NLB** - 네트워크 로드 밸런서
 - **RDS** - 관계형 데이터베이스
 - **Route 53** - DNS 관리
@@ -86,7 +86,7 @@
 
 <div align="center">
   <img src="https://cdn.orefinger.click/upload/466950273928134666/557750f3-8109-473a-8c52-fce47fe215d8.png" width="20%" height="auto">
-  <img src="https://cdn.orefinger.click/upload/466950273928134666/50a2f3e9-8281-4d8a-bf05-9a3d626cc2a4.jpg" width="20%" height="auto">
+<!--   <img src="https://cdn.orefinger.click/upload/466950273928134666/50a2f3e9-8281-4d8a-bf05-9a3d626cc2a4.jpg" width="20%" height="auto"> -->
   <img src="https://cdn.orefinger.click/post/466950273928134666/042375ef-c2d6-4b00-83b7-7353239b78de.png" width="20%" height="auto">
   <img src="https://cdn.orefinger.click/upload/466950273928134666/eb6334d6-2be1-4755-a8e5-b438391d9e1d.png" width="20%" height="auto">
 </div>
