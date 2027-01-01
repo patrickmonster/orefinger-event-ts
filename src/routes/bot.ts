@@ -1,10 +1,11 @@
 import { APIInteraction, InteractionType } from 'discord-api-types/v10';
 import { InteractionResponseType } from 'discord-interactions';
 import { FastifyInstance } from 'fastify';
+import type { MessageInteraction } from 'interactions/message';
 
 export default async (fastify: FastifyInstance, opts: any) => {
     let app: any = null;
-    let message: any = null;
+    let message: (interaction: MessageInteraction) => Promise<void>;
     let model: any = null;
     let autocomp: any = null;
 
@@ -73,7 +74,15 @@ export default async (fastify: FastifyInstance, opts: any) => {
                     app && app(msg);
                     break;
                 case InteractionType.MessageComponent:
-                    message && message(msg);
+                    void message(msg).catch(error => {
+                        req.log.error({ err: error }, 'Discord component failed');
+                        if (!res.sent) {
+                            return msg.reply({
+                                content: '요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                                ephemeral: true,
+                            });
+                        }
+                    });
                     break;
                 case InteractionType.ModalSubmit:
                     model && model(msg);
