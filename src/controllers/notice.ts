@@ -1,3 +1,4 @@
+import { NOTICE_LIVE, SELECT_NOTICE_LIVE } from 'interfaces/Database/discord/notice_live';
 import {
     APIEmbed,
     APIModalInteractionResponseCallbackData,
@@ -415,6 +416,13 @@ AND create_at > DATE_ADD(NOW(), INTERVAL -1 MONTH)
         `,
         ParseInt(noticeId)
     );
+
+export const getNoticeHistoryEntry = async (noticeId: string, liveId: string) =>
+    query<NOTICE_LIVE>(
+        SELECT_NOTICE_LIVE(['notice_id', 'id'], ['chat']),
+        noticeId,
+        liveId
+    ).then(rows => rows[0]);
 
 export const disableNotice = async (notice_id: NoticeId) =>
     query<SqlInsertUpdate>(

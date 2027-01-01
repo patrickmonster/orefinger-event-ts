@@ -496,7 +496,7 @@ ${sixWeekBig(
                 custom_id: `notice logs ${noticeId}`,
             },
             ...list.reverse().map(({ live_at, id, title }) => ({
-                label: `${format(new Date(live_at), 'MM.dd')}]${title}`,
+                label: `${format(new Date(live_at), 'MM.dd')}]${title}`.slice(0, 100),
                 value: `${id}`,
             }))
         ),
